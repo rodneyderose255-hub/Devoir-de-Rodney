@@ -1,0 +1,385 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+/// "Baz done" an memwa (Map: email -> password)
+/// Ou ka mete kèk itilizatè deja ladan pou tès:
+final Map<String, String> usersDb = {
+  "test@gmail.com": "password123",
+};
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'MYAPP',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: Colors.blue,
+      ),
+      initialRoute: SplashScreen.routeName,
+      routes: {
+        SplashScreen.routeName: (_) => const SplashScreen(),
+        LoginPage.routeName: (_) => const LoginPage(),
+        SignupPage.routeName: (_) => const SignupPage(),
+        HomePage.routeName: (_) => const HomePage(),
+      },
+    );
+  }
+}
+
+/// ------------------------------
+/// 1) SPLASH SCREEN
+/// ------------------------------
+class SplashScreen extends StatefulWidget {
+  static const routeName = "/";
+
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+
+    // Afiche pandan kèk segonn, epi ale Login
+    Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, LoginPage.routeName);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(Icons.layers, size: 90),
+            SizedBox(height: 12),
+            Text(
+              "MYAPP",
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 6),
+            Text("By Flutter Jou 3"),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Fonksyon senp pou verifye fòma imel
+bool isValidEmail(String email) {
+  final reg = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+  return reg.hasMatch(email.trim());
+}
+
+/// ------------------------------
+/// 2) LOGIN PAGE
+/// ------------------------------
+class LoginPage extends StatefulWidget {
+  static const routeName = "/login";
+
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
+
+  void _showMsg(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg)),
+    );
+  }
+
+  void _login() {
+    final ok = _formKey.currentState?.validate() ?? false;
+    if (!ok) return;
+
+    final email = _emailCtrl.text.trim();
+    final pass = _passCtrl.text;
+
+    // Kondisyon: login mache sèlman si email + password egziste nan "db" a
+    final dbPass = usersDb[email];
+    if (dbPass == null) {
+      _showMsg("Imèl la pa egziste. Tanpri enskri (Sign Up).");
+      return;
+    }
+    if (dbPass != pass) {
+      _showMsg("Modpas la pa kòrèk.");
+      return;
+    }
+
+    // Siksè → ale Home
+    Navigator.pushReplacementNamed(context, HomePage.routeName);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Log In")),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _emailCtrl,
+                keyboardType: TextInputType.emailAddress, // klavye email
+                decoration: const InputDecoration(
+                  labelText: "Email",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) {
+                  final value = (v ?? "").trim();
+                  if (value.isEmpty) return "Tanpri antre imèl ou.";
+                  if (!isValidEmail(value)) return "Imèl la pa nan bon fòma.";
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _passCtrl,
+                obscureText: true, // kache modpas
+                decoration: const InputDecoration(
+                  labelText: "Password",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) {
+                  if ((v ?? "").isEmpty) return "Tanpri antre modpas ou.";
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: _login,
+                  child: const Text("Log In"),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, SignupPage.routeName);
+                },
+                child: const Text("Sign Up"),
+              ),
+              const SizedBox(height: 18),
+              // ti info pou tès
+              Text(
+                "Tès rapid: test@gmail.com / password123",
+                style: TextStyle(color: Colors.grey.shade700),
+              )
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ------------------------------
+/// 3) SIGNUP PAGE
+/// ------------------------------
+class SignupPage extends StatefulWidget {
+  static const routeName = "/signup";
+
+  const SignupPage({super.key});
+
+  @override
+  State<SignupPage> createState() => _SignupPageState();
+}
+
+class _SignupPageState extends State<SignupPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  void _showMsg(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg)),
+    );
+  }
+
+  void _signup() {
+    final ok = _formKey.currentState?.validate() ?? false;
+    if (!ok) return;
+
+    final email = _emailCtrl.text.trim();
+    final pass = _passCtrl.text;
+
+    if (usersDb.containsKey(email)) {
+      _showMsg("Imèl sa a deja egziste. Eseye konekte.");
+      return;
+    }
+
+    // Ajoute nouvo itilizatè nan lis/map "db" a
+    usersDb[email] = pass;
+
+    _showMsg("Enskripsyon reyisi ✅ Kounye a ou ka konekte.");
+    // Retounen sou Login
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Sign Up")),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                TextFormField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: "Email",
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) {
+                    final value = (v ?? "").trim();
+                    if (value.isEmpty) return "Tanpri antre imèl ou.";
+                    if (!isValidEmail(value)) return "Imèl la pa nan bon fòma.";
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _passCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: "Password",
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) {
+                    final value = v ?? "";
+                    if (value.isEmpty) return "Tanpri antre modpas ou.";
+                    if (value.length < 8) {
+                      return "Modpas la dwe gen omwen 8 karaktè.";
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _confirmCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: "Confirm Password",
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) {
+                    final value = v ?? "";
+                    if (value.isEmpty) return "Tanpri konfime modpas la.";
+                    if (value != _passCtrl.text) {
+                      return "Modpas yo pa menm.";
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: _signup,
+                    child: const Text("Sign Up"),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ------------------------------
+/// 4) HOME PAGE
+/// ------------------------------
+class HomePage extends StatelessWidget {
+  static const routeName = "/home";
+
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Home"),
+        actions: [
+          IconButton(
+            tooltip: "Log out",
+            onPressed: () {
+              Navigator.pushReplacementNamed(context, LoginPage.routeName);
+            },
+            icon: const Icon(Icons.logout),
+          )
+        ],
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(Icons.home, size: 80),
+              SizedBox(height: 12),
+              Text(
+                "Byenveni 🎉",
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(height: 8),
+              Text(
+                "Sa se Home Page la. Ou ka mete nenpòt kontni statik isit la.",
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
